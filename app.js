@@ -2,8 +2,10 @@
   const D = window.WRAPPED_DATA;
   if (!D) return;
 
+  const whoLabel = (sender) => (sender === "Ananya" ? "You" : "Me");
+
   // =========================================================================
-  // 1. SWIPEABLE DECK ENGINE
+  // 1. SWIPEABLE DECK ENGINE (15 SLIDES)
   // =========================================================================
   const track = document.getElementById("slides-track");
   const viewport = document.getElementById("slides-viewport");
@@ -19,7 +21,6 @@
 
   let currentSlide = 0;
 
-  // Build top story progress bars & chapters drawer
   barsWrap.style.gridTemplateColumns = `repeat(${totalSlides}, 1fr)`;
   slides.forEach((sl, idx) => {
     const seg = document.createElement("button");
@@ -61,7 +62,7 @@
 
     if (currentSlide === totalSlides - 1) {
       nextBtn.textContent = "Restart ↺";
-      swipeCue.textContent = "End of Wrapped";
+      swipeCue.textContent = "Our 2026 Wrapped";
     } else {
       nextBtn.textContent = "Next →";
       swipeCue.textContent = slides[currentSlide].dataset.title;
@@ -69,24 +70,19 @@
   };
 
   const goToSlide = (idx) => {
-    const clamped = Math.max(0, Math.min(totalSlides - 1, idx));
-    currentSlide = clamped;
+    currentSlide = Math.max(0, Math.min(totalSlides - 1, idx));
     updateDeckUI();
   };
 
   prevBtn.addEventListener("click", () => goToSlide(currentSlide - 1));
   nextBtn.addEventListener("click", () => {
-    if (currentSlide === totalSlides - 1) {
-      goToSlide(0);
-    } else {
-      goToSlide(currentSlide + 1);
-    }
+    if (currentSlide === totalSlides - 1) goToSlide(0);
+    else goToSlide(currentSlide + 1);
   });
 
   document.getElementById("brand-home-btn").addEventListener("click", () => goToSlide(0));
   document.getElementById("replay-wrapped-btn").addEventListener("click", () => goToSlide(0));
 
-  // Drawer open/close
   const openDrawer = () => {
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
@@ -98,7 +94,6 @@
   document.getElementById("chapters-open-btn").addEventListener("click", openDrawer);
   document.getElementById("chapters-close-btn").addEventListener("click", closeDrawer);
 
-  // Keyboard navigation
   window.addEventListener("keydown", (e) => {
     if (drawer.classList.contains("open")) {
       if (e.key === "Escape") closeDrawer();
@@ -109,12 +104,12 @@
     if (e.key === "ArrowLeft") goToSlide(currentSlide - 1);
   });
 
-  // Touch swipe physics (respects [data-no-swipe] & vertical scrolling inside slides)
+  // Touch & Mouse Swipe Handling
   let touchStartX = 0;
   let touchStartY = 0;
   let touchDeltaX = 0;
   let touchStartTime = 0;
-  let swipeAxis = null; // 'x' | 'y' | null
+  let swipeAxis = null;
   let swipeIgnored = false;
 
   viewport.addEventListener(
@@ -153,9 +148,8 @@
         const atEdge = (currentSlide === 0 && dx > 0) || (currentSlide === totalSlides - 1 && dx < 0);
         const effDx = atEdge ? dx * 0.28 : dx;
         const width = viewport.clientWidth || 390;
-        const pctOffset = -currentSlide * 100 + (effDx / width) * 100;
         track.classList.add("dragging");
-        track.style.transform = `translate3d(${pctOffset}%, 0, 0)`;
+        track.style.transform = `translate3d(${-currentSlide * 100 + (effDx / width) * 100}%, 0, 0)`;
       }
     },
     { passive: false }
@@ -181,7 +175,6 @@
   viewport.addEventListener("touchend", finishTouch, { passive: true });
   viewport.addEventListener("touchcancel", finishTouch, { passive: true });
 
-  // Also support desktop mouse drag swiping
   let mouseDown = false;
   viewport.addEventListener("mousedown", (e) => {
     if (e.button !== 0 || e.target.closest("[data-no-swipe], button, input, a")) return;
@@ -233,7 +226,7 @@
   requestAnimationFrame(animateHero);
 
   // =========================================================================
-  // 3. SLIDE 02: 24-HOUR DISTRIBUTION SVG CHART
+  // 3. SLIDE 02: WHEN WE TYPE (24H SVG CHART)
   // =========================================================================
   const formatHour = (h) => {
     if (h === 0) return "12:00 AM";
@@ -249,7 +242,7 @@
 
   const renderHourlyChart = () => {
     const W = 480;
-    const H = 185;
+    const H = 182;
     const pad = { top: 12, right: 10, bottom: 24, left: 34 };
     const innerW = W - pad.left - pad.right;
     const innerH = H - pad.top - pad.bottom;
@@ -323,8 +316,8 @@
     readoutEl.innerHTML = `
       <span class="readout-hour">${formatHour(activeHour)}</span>
       <div class="readout-vals">
-        ${showAnanya ? `<span class="val-ananya">Ananya: ${ananya[activeHour].toLocaleString()}</span>` : ""}
-        ${showKiro ? `<span class="val-kiro">Kiro: ${kiro[activeHour].toLocaleString()}</span>` : ""}
+        ${showAnanya ? `<span class="val-ananya">You: ${ananya[activeHour].toLocaleString()}</span>` : ""}
+        ${showKiro ? `<span class="val-kiro">Me: ${kiro[activeHour].toLocaleString()}</span>` : ""}
       </div>
     `;
 
@@ -363,7 +356,44 @@
   renderHourlyChart();
 
   // =========================================================================
-  // 4. LAUGH CHIPS, LOVE METER, PET NAMES, MEDIA, GYM, HEATMAP
+  // 4. SLIDE 03: MIDNIGHT CALL OWLS (339 WHATSAPP CALLS)
+  // =========================================================================
+  const callBarsEl = document.getElementById("call-bars");
+  const callReadoutEl = document.getElementById("call-readout");
+  let selectedCallHour = 23;
+  const maxCallHour = Math.max(...D.calls.hourly);
+
+  const renderCallBars = () => {
+    const cnt = D.calls.hourly[selectedCallHour];
+    const isPeak = selectedCallHour === 23;
+    callReadoutEl.innerHTML = `
+      <span class="readout-hour">${formatHour(selectedCallHour)}</span>
+      <span class="val-ananya" style="font-size:0.78rem;font-weight:600;">${cnt} ${cnt === 1 ? "call" : "calls"}${isPeak ? " (our #1 hour!)" : ""}</span>
+    `;
+
+    callBarsEl.innerHTML = D.calls.hourly
+      .map((v, h) => {
+        const pct = maxCallHour ? Math.max(4, Math.round((v / maxCallHour) * 100)) : 4;
+        const isNight = h >= 22 || h <= 1;
+        return `
+          <button type="button" class="call-bar-btn ${isNight ? "night" : ""} ${h === selectedCallHour ? "selected" : ""}" data-hour="${h}" aria-label="${formatHour(h)}: ${v} calls">
+            <span class="call-bar-fill" style="height:${pct}%"></span>
+          </button>
+        `;
+      })
+      .join("");
+
+    callBarsEl.querySelectorAll(".call-bar-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        selectedCallHour = Number(b.dataset.hour);
+        renderCallBars();
+      });
+    });
+  };
+  renderCallBars();
+
+  // =========================================================================
+  // 5. LAUGHS, LOVE METER, PET NAMES, MEDIA, GYM, CRAVINGS
   // =========================================================================
   const combinedLaughs = {};
   ["Ananya", "Kiro"].forEach((p) => {
@@ -377,11 +407,10 @@
     .map(([k, v]) => `<span class="chip">${k} <strong>${v.toLocaleString()}</strong></span>`)
     .join("");
 
-  // Love & Compliment Meter chips + sweetest notes cycler
   document.getElementById("love-emoji-chips").innerHTML = D.loveMeter.emojis
     .map(
       (e) =>
-        `<span class="chip">${e.emoji} <strong>${e.total.toLocaleString()}</strong> <span style="font-size:0.68rem;color:#96817b;">(A ${e.Ananya}·K ${e.Kiro})</span></span>`
+        `<span class="chip">${e.emoji} <strong>${e.total.toLocaleString()}</strong> <span style="font-size:0.67rem;color:#96817b;">(You ${e.Ananya}·Me ${e.Kiro})</span></span>`
     )
     .join("");
 
@@ -394,7 +423,7 @@
       .map(
         (m) => `
         <div class="bubble-row ${m.sender.toLowerCase()}">
-          <span class="bubble-meta">${m.sender} · ${m.date}</span>
+          <span class="bubble-meta">${whoLabel(m.sender)} · ${m.date}</span>
           <div class="bubble">${m.text}</div>
         </div>
       `
@@ -412,7 +441,7 @@
   document.getElementById("pet-names-grid").innerHTML = D.petNames
     .map(
       (p) =>
-        `<span class="chip ${p.name === "booboo" ? "highlight" : ""}">${p.name} <strong>${p.total}</strong> <span style="font-size:0.68rem;color:#96817b;">(A ${p.Ananya}·K ${p.Kiro})</span></span>`
+        `<span class="chip ${p.name === "booboo" ? "highlight" : ""}">${p.name} <strong>${p.total}</strong> <span style="font-size:0.67rem;color:#96817b;">(You ${p.Ananya}·Me ${p.Kiro})</span></span>`
     )
     .join("");
 
@@ -431,7 +460,7 @@
         <div class="compare-row" style="background: var(--bg);">
           <div class="compare-row-top">
             <span class="compare-row-title">${label}</span>
-            <span class="compare-row-counts">A ${a.toLocaleString()} · K ${k.toLocaleString()}</span>
+            <span class="compare-row-counts">You ${a.toLocaleString()} · Me ${k.toLocaleString()}</span>
           </div>
           <div class="bar-track thin">
             <div class="bar-seg ananya" style="width: ${((a / tot) * 100).toFixed(1)}%"></div>
@@ -454,14 +483,66 @@
     .map(([w, c]) => `<span class="chip">${w} <strong>${c}</strong></span>`)
     .join("");
 
-  // Busiest day spark bars & 222-day Heatmap
-  const bMax = Math.max(...D.busiestDay.hourly);
-  document.getElementById("busiest-day-bars").innerHTML = D.busiestDay.hourly
-    .map((v) => {
-      const hPct = bMax ? Math.max(4, Math.round((v / bMax) * 100)) : 4;
-      return `<div class="mini-bar ${v === bMax ? "peak" : ""}" style="height:${hPct}%"></div>`;
+  // Cravings Menu (Slide 10)
+  document.getElementById("cravings-list").innerHTML = D.cravings
+    .map((c) => {
+      const tot = c.total || 1;
+      const aPct = ((c.Ananya / tot) * 100).toFixed(1);
+      const kPct = ((c.Kiro / tot) * 100).toFixed(1);
+      return `
+        <div class="craving-item">
+          <div class="craving-top">
+            <span class="craving-name">${c.name} <span style="font-weight:400;color:var(--ink-soft);">(${c.total})</span></span>
+            <span class="craving-nums">You ${c.Ananya} · Me ${c.Kiro}</span>
+          </div>
+          <div class="bar-track thin">
+            <div class="bar-seg ananya" style="width:${aPct}%"></div>
+            <div class="bar-seg kiro" style="width:${kPct}%"></div>
+          </div>
+        </div>
+      `;
     })
     .join("");
+
+  // =========================================================================
+  // 6. SLIDE 12: MONTHLY EVOLUTION CHART & 222-DAY HEATMAP
+  // =========================================================================
+  const monthlyBarsEl = document.getElementById("monthly-bars");
+  const monthlyReadoutEl = document.getElementById("monthly-readout");
+  let selectedMonthIdx = 5; // October (index 5)
+  const maxMonthAvg = Math.max(...D.monthly.map((m) => m.avg));
+
+  const renderMonthlyChart = () => {
+    const sel = D.monthly[selectedMonthIdx];
+    monthlyReadoutEl.innerHTML = `
+      <span class="readout-hour">${sel.month} 2026 · ${sel.avg}/day</span>
+      <div class="readout-vals">
+        <span style="color:var(--ink-muted);font-family:var(--font-mono);font-size:0.73rem;">${sel.total.toLocaleString()} msgs (You ${sel.Ananya.toLocaleString()} · Me ${sel.Kiro.toLocaleString()})</span>
+      </div>
+    `;
+
+    monthlyBarsEl.innerHTML = D.monthly
+      .map((m, idx) => {
+        const pct = Math.max(12, Math.round((m.avg / maxMonthAvg) * 100));
+        return `
+          <button type="button" class="month-col ${idx === selectedMonthIdx ? "selected" : ""}" data-idx="${idx}" aria-label="${m.month}: ${m.avg} messages per day">
+            <div class="month-bar-wrap">
+              <div class="month-bar-fill" style="height:${pct}%"></div>
+            </div>
+            <span class="month-lbl">${m.month}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    monthlyBarsEl.querySelectorAll(".month-col").forEach((col) => {
+      col.addEventListener("click", () => {
+        selectedMonthIdx = Number(col.dataset.idx);
+        renderMonthlyChart();
+      });
+    });
+  };
+  renderMonthlyChart();
 
   const hmGrid = document.getElementById("heatmap-grid");
   const hmDate = document.getElementById("hm-date");
@@ -489,13 +570,13 @@
       btn.classList.add("selected");
       selectedHm = btn;
       hmDate.textContent = fmtIso(day.d);
-      hmDetail.textContent = `${day.t.toLocaleString()} msgs · A ${day.a} · K ${day.k}`;
+      hmDetail.textContent = `${day.t.toLocaleString()} msgs · You ${day.a} · Me ${day.k}`;
     });
     hmGrid.appendChild(btn);
   });
 
   // =========================================================================
-  // 5. SLIDE 11: "WHO SAID IT?" MINI-GAME
+  // 7. SLIDE 13: "WHO SAID IT: YOU OR ME?" MINI-GAME
   // =========================================================================
   const ROUND_SIZE = 8;
   const quizCard = document.getElementById("quiz-card");
@@ -541,12 +622,12 @@
         <p class="quiz-quote-text">“${item.quote}”</p>
       </div>
       <div class="quiz-choices">
-        <button type="button" class="quiz-choice-btn ananya" data-guess="Ananya">Ananya</button>
-        <button type="button" class="quiz-choice-btn kiro" data-guess="Kiro">Kiro</button>
+        <button type="button" class="quiz-choice-btn ananya" data-guess="Ananya">You (Ananya)</button>
+        <button type="button" class="quiz-choice-btn kiro" data-guess="Kiro">Me (Kiro)</button>
       </div>
       <div class="quiz-feedback" id="quiz-feedback" hidden>
         <div id="quiz-feedback-text"></div>
-        <button type="button" class="quiz-next-btn" id="quiz-next-btn">${qIdx + 1 === ROUND_SIZE ? "See Final Score →" : "Next Quote →"}</button>
+        <button type="button" class="quiz-next-btn" id="quiz-next-btn">${qIdx + 1 === ROUND_SIZE ? "See Your Score →" : "Next Quote →"}</button>
       </div>
     `;
 
@@ -566,34 +647,32 @@
 
         const fb = document.getElementById("quiz-feedback");
         const fbText = document.getElementById("quiz-feedback-text");
-        fbText.innerHTML = `<strong>${right ? "Nailed it!" : `Nope — it was ${item.sender}!`}</strong> Sent on ${item.date} · <em>${item.vibe}</em>`;
+        const whoText = item.sender === "Ananya" ? "that was you!" : "that was me!";
+        fbText.innerHTML = `<strong>${right ? "You nailed it!" : `Nope — ${whoText}`}</strong> (${item.date}) · <em>${item.vibe}</em>`;
         fb.hidden = false;
       });
     });
 
     document.getElementById("quiz-next-btn").addEventListener("click", () => {
       qIdx++;
-      if (qIdx < ROUND_SIZE) {
-        renderQuizQuestion();
-      } else {
-        renderQuizResult();
-      }
+      if (qIdx < ROUND_SIZE) renderQuizQuestion();
+      else renderQuizResult();
     });
   };
 
   const renderQuizResult = () => {
-    let title = "Certified Soulmate Telepathy";
-    if (score <= 3) title = "Selective Memory Mode";
-    else if (score <= 5) title = "Pretty Cute Effort";
-    else if (score <= 7) title = "Locked In & Obsessed";
+    let title = "Certified Booboo Telepathy";
+    if (score <= 3) title = "Sleepy Baby Memory Mode";
+    else if (score <= 5) title = "Pretty Cute Effort, Babe";
+    else if (score <= 7) title = "Locked In With Me";
 
     quizCard.innerHTML = `
       <div style="text-align:center; padding: 10px 4px;">
-        <p class="eyebrow">Final Score</p>
+        <p class="eyebrow">Your Score</p>
         <div class="winner-big ananya" style="font-size: 3rem; margin: 6px 0;">${score} / ${ROUND_SIZE}</div>
         <p style="font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 8px;">${title}</p>
-        <p class="stat-sub" style="margin-bottom: 16px;">Want another 8 real quotes from the vault?</p>
-        <button type="button" class="primary-action-btn rose" id="quiz-replay-btn">Play New Round ↻</button>
+        <p class="stat-sub" style="margin-bottom: 16px;">Want 8 more real quotes from our vault?</p>
+        <button type="button" class="primary-action-btn rose" id="quiz-replay-btn">Play Another Round ↻</button>
       </div>
     `;
     document.getElementById("quiz-replay-btn").addEventListener("click", dealRound);
@@ -602,7 +681,7 @@
   dealRound();
 
   // =========================================================================
-  // 6. SLIDE 12: TIME-TRAVEL / MEMORY LANE (FIGHT-FREE)
+  // 8. SLIDE 14: OUR MEMORY LANE (FIGHT-FREE)
   // =========================================================================
   const dateInput = document.getElementById("memory-date-input");
   const memTitle = document.getElementById("memory-day-title");
@@ -611,22 +690,21 @@
   const allMemoryDates = Object.keys(D.memories).sort();
   let lastHighlightIdx = -1;
 
-  const escapeHtml = (s) =>
-    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   const showMemoryForDate = (iso) => {
     const targetIso = D.memories[iso] ? iso : allMemoryDates[0];
     dateInput.value = targetIso;
     memTitle.textContent = fmtIso(targetIso);
     const dStat = dailyMap[targetIso];
-    memCount.textContent = dStat ? `${dStat.t.toLocaleString()} msgs that day` : "";
+    memCount.textContent = dStat ? `${dStat.t.toLocaleString()} msgs from us` : "";
 
     const msgs = D.memories[targetIso] || [];
     memThread.innerHTML = msgs
       .map(
         (m) => `
         <div class="bubble-row ${m.s.toLowerCase()}">
-          <span class="bubble-meta">${m.s} · ${m.t}</span>
+          <span class="bubble-meta">${whoLabel(m.s)} · ${m.t}</span>
           <div class="bubble">${escapeHtml(m.m)}</div>
         </div>
       `
@@ -661,7 +739,7 @@
   showMemoryForDate("2026-06-05");
 
   // =========================================================================
-  // 7. CONFETTI CELEBRATION
+  // 9. CONFETTI CELEBRATION
   // =========================================================================
   const canvas = document.getElementById("confetti-canvas");
   const ctx = canvas.getContext("2d");
