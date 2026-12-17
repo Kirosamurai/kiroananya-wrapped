@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KiroAnanya Wrapped · 2026</title>
+  <meta name="description" content="99,660 messages, 222 consecutive days, and every cute milestone from Kiro & Ananya's 2026." />
+  <meta property="og:title" content="KiroAnanya Wrapped · 2026" />
+  <meta property="og:description" content="99,660 messages across 222 unbroken days. Tap to see who's funnier, who gyms more, and our first ILY." />
+  <meta name="theme-color" content="#fcf8f5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <header class="topbar">
+    <a href="#top" class="brand">Kiro<span>Ananya</span> Wrapped</a>
+    <span class="topbar-meta">May – Dec 2026</span>
+  </header>
+
+  <main class="container" id="top">
+    <!-- 01 · HERO -->
+    <section class="chapter hero visible" id="overview">
+      <p class="hero-kicker">222 Days · Zero Missed</p>
+      <h1><span data-count="99660">99,660</span> <em>messages.</em></h1>
+      <p class="lead">
+        From May 10 to December 17, 2026, you didn't skip a single day. That's <strong>290,791 words</strong> — roughly three and a half Harry Potter books written entirely to each other.
+      </p>
+
+      <div class="hero-stats-strip">
+        <div class="mini-stat">
+          <div class="mini-stat-value" data-count="222">222</div>
+          <div class="mini-stat-label">Day unbroken streak</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-value" data-count="449">449</div>
+          <div class="mini-stat-label">Avg msgs / day</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-value">9s / 11s</div>
+          <div class="mini-stat-label">Median reply speed</div>
+        </div>
+      </div>
+
+      <div class="split-card">
+        <div class="split-header">
+          <span class="person-tag"><span class="dot ananya"></span>Ananya</span>
+          <span class="person-tag">Kiro<span class="dot kiro"></span></span>
+        </div>
+        <div class="bar-track" aria-label="Message split">
+          <div class="bar-seg ananya" style="width: 54%"></div>
+          <div class="bar-seg kiro" style="width: 46%"></div>
+        </div>
+        <div class="split-nums">
+          <span>53,797 (54.0%)</span>
+          <span>45,863 (46.0%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · WHO TYPES WHEN -->
+    <section class="chapter" id="hourly">
+      <p class="chapter-label">01 · Daily Rhythm</p>
+      <h2>Who types <em>when?</em></h2>
+      <p class="lead">
+        Messages distributed across all 24 hours of the day. You two lock in right around lunchtime and hit full peak energy at 9 PM.
+      </p>
+
+      <div class="seg-controls" role="tablist" aria-label="Filter hourly chart">
+        <button class="seg-btn active" data-series="both" id="hourly-btn-both">Both</button>
+        <button class="seg-btn" data-series="Ananya" id="hourly-btn-ananya">Ananya</button>
+        <button class="seg-btn" data-series="Kiro" id="hourly-btn-kiro">Kiro</button>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-readout" id="hourly-readout">
+          <span class="readout-hour">Peak · 9:00 PM</span>
+          <div class="readout-vals">
+            <span class="val-ananya">Ananya: 4,608</span>
+            <span class="val-kiro">Kiro: 4,109</span>
+          </div>
+        </div>
+        <div class="chart-svg-wrap" id="hourly-chart"></div>
+        <p class="chart-hint">Tap or drag along the chart to inspect any hour</p>
+      </div>
+
+      <div class="two-col">
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">Peak Hour</div>
+          <div class="stat-tile-big">9 PM</div>
+          <div class="stat-tile-sub">8,717 messages combined</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">After Midnight</div>
+          <div class="stat-tile-big">6,557</div>
+          <div class="stat-tile-sub">12 AM – 5 AM · Ananya 3,409 · Kiro 3,148</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · FUNNIEST -->
+    <section class="chapter" id="funniest">
+      <p class="chapter-label">02 · Comedy Awards</p>
+      <h2>Who's actually <em>funnier?</em></h2>
+      <p class="lead">
+        Any continuous streak of laughing emojis (😭😭😭, 😂😂😂, 🤣🤣) counts as <strong>one</strong> laugh — alongside <em>lmao, lol, haha, hehe,</em> and <em>ded</em>.
+      </p>
+
+      <div class="winner-card">
+        <div class="winner-top">
+          <div>
+            <div class="stat-tile-eyebrow">Made the other person laugh</div>
+            <div class="winner-big kiro">Kiro · 1,313</div>
+          </div>
+          <span class="winner-badge kiro">Funniest</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-seg kiro" style="width: 57.7%"></div>
+          <div class="bar-seg ananya" style="width: 42.3%"></div>
+        </div>
+        <div class="split-nums">
+          <span>Kiro made Ananya laugh: 1,313</span>
+          <span>Ananya made Kiro laugh: 961</span>
+        </div>
+        <p class="footnote">Counted whenever the other person replies with a laugh within 2 minutes.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">Ananya's Laughs</div>
+          <div class="stat-tile-big" style="color: var(--ananya);">1,673</div>
+          <div class="stat-tile-sub">laugh messages (1,691 bursts)</div>
+          <div class="chip-grid" id="ananya-laugh-chips"></div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">Kiro's Laughs</div>
+          <div class="stat-tile-big" style="color: var(--kiro);">1,380</div>
+          <div class="stat-tile-sub">laugh messages (1,411 bursts)</div>
+          <div class="chip-grid" id="kiro-laugh-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · MOST STICKERS & MEDIA -->
+    <section class="chapter" id="stickers">
+      <p class="chapter-label">03 · Sticker Wars</p>
+      <h2>Four thousand <em>stickers.</em></h2>
+      <p class="lead">
+        Not 3,999. Not 4,001. Ananya landed on literally <strong>4,000 stickers</strong> — carrying 81% of the entire sticker economy.
+      </p>
+
+      <div class="winner-card">
+        <div class="winner-top">
+          <div>
+            <div class="stat-tile-eyebrow">Stickers Sent</div>
+            <div class="winner-big ananya">Ananya · 4,000</div>
+          </div>
+          <span class="winner-badge ananya">81.4% Share</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-seg ananya" style="width: 81.4%"></div>
+          <div class="bar-seg kiro" style="width: 18.6%"></div>
+        </div>
+        <div class="split-nums">
+          <span>Ananya: 4,000</span>
+          <span>Kiro: 917</span>
+        </div>
+      </div>
+
+      <div class="compare-list" id="media-compare-list"></div>
+    </section>
+
+    <!-- 05 · WHO GYMS MORE -->
+    <section class="chapter" id="gym">
+      <p class="chapter-label">04 · Fitness Check</p>
+      <h2>Who <em>gyms</em> more?</h2>
+      <p class="lead">
+        Tracking every mention of gym, workouts, cardio, protein, leg/back day, and logged gym trips across all 222 days.
+      </p>
+
+      <div class="winner-card">
+        <div class="winner-top">
+          <div>
+            <div class="stat-tile-eyebrow">Gym &amp; Workout Mentions</div>
+            <div class="winner-big kiro">Kiro · 689</div>
+          </div>
+          <span class="winner-badge kiro">Gym Rat</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-seg kiro" style="width: 63%"></div>
+          <div class="bar-seg ananya" style="width: 37%"></div>
+        </div>
+        <div class="split-nums">
+          <span>Kiro: 689 (63%)</span>
+          <span>Ananya: 404 (37%)</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">Unique Gym Days</div>
+          <div class="stat-tile-big">177 vs 138</div>
+          <div class="stat-tile-sub">Days gym came up in chat (Kiro · Ananya)</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">Logged Gym Trips</div>
+          <div class="stat-tile-big">50 vs 30</div>
+          <div class="stat-tile-sub">"Going to / at / back from gym" days</div>
+        </div>
+      </div>
+
+      <div class="compare-row" style="margin-top: 12px;">
+        <div class="stat-tile-eyebrow">Most Used Fitness Words</div>
+        <div class="chip-grid" id="gym-keywords"></div>
+      </div>
+    </section>
+
+    <!-- 06 · MILESTONES & FIRSTS -->
+    <section class="chapter" id="milestones">
+      <p class="chapter-label">05 · Core Memories</p>
+      <h2>The <em>firsts</em> &amp; records.</h2>
+      <p class="lead">
+        Every big chapter — the first I love you, the first fight (and the 90-minute makeup), the wildest single day, and your longest essays.
+      </p>
+
+      <div class="milestone-stack">
+        <!-- First ILY -->
+        <article class="milestone-card">
+          <div class="milestone-header">
+            <h3 class="milestone-title">First "I Love You"</h3>
+            <span class="milestone-date">May 11, 2026</span>
+          </div>
+          <div class="chat-thread">
+            <div class="bubble-row kiro">
+              <span class="bubble-meta">Kiro · 1:34 AM</span>
+              <div class="bubble">Iluvyouuuuuu</div>
+            </div>
+            <div class="thread-divider"><span>29 seconds later</span></div>
+            <div class="bubble-row ananya">
+              <span class="bubble-meta">Ananya · 1:35 AM</span>
+              <div class="bubble">ILOVEYOUUUYUUYUU</div>
+            </div>
+          </div>
+          <p class="footnote">Total ILYs since then: <strong>376</strong> (Kiro 210 · Ananya 166).</p>
+        </article>
+
+        <!-- First Fight -->
+        <article class="milestone-card">
+          <div class="milestone-header">
+            <h3 class="milestone-title">First Fight &amp; Makeup</h3>
+            <span class="milestone-date">May 21, 2026</span>
+          </div>
+          <div class="chat-thread">
+            <div class="bubble-row kiro">
+              <span class="bubble-meta">Kiro · 9:58 PM</span>
+              <div class="bubble">Brother. Weve been fighting for 30 mins cuz i dont know</div>
+            </div>
+            <div class="thread-divider"><span>90 minutes later</span></div>
+            <div class="bubble-row kiro">
+              <span class="bubble-meta">Kiro · 11:28 PM</span>
+              <div class="bubble">Goodnight · Iluvyouu</div>
+            </div>
+            <div class="bubble-row ananya">
+              <span class="bubble-meta">Ananya · 11:30 PM</span>
+              <div class="bubble">Goodnight · I love you too</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Most Messages in a Day -->
+        <article class="milestone-card">
+          <div class="milestone-header">
+            <h3 class="milestone-title">Most Messages in a Day</h3>
+            <span class="milestone-date">Oct 10, 2026</span>
+          </div>
+          <div class="winner-big ananya" style="margin-bottom: 6px;">2,051 msgs</div>
+          <p class="stat-tile-sub">Ananya 1,157 · Kiro 894 — peaking at 539 messages in a single hour (10 AM).</p>
+          <div class="mini-bars" id="busiest-day-bars" aria-label="Hourly activity on Oct 10"></div>
+          <div class="mini-bar-axis">
+            <span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span>
+          </div>
+          <div class="top-days-list" id="top-5-days"></div>
+        </article>
+
+        <!-- Longest Messages -->
+        <article class="milestone-card">
+          <div class="milestone-header">
+            <h3 class="milestone-title">Longest Messages Ever</h3>
+            <span class="milestone-date">Wall of Text</span>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <div class="compare-row-top">
+              <span class="person-tag"><span class="dot kiro"></span>Kiro · 418 words</span>
+              <span class="compare-row-counts">Oct 25 · 1,945 chars</span>
+            </div>
+            <div class="quote-box" id="longest-kiro-quote"></div>
+            <button class="expand-btn" id="toggle-kiro-quote" data-expanded="false">Read excerpt</button>
+          </div>
+
+          <div>
+            <div class="compare-row-top">
+              <span class="person-tag"><span class="dot ananya"></span>Ananya · 334 words</span>
+              <span class="compare-row-counts">May 31 · 1,700 chars</span>
+            </div>
+            <div class="quote-box ananya" id="longest-ananya-quote"></div>
+            <button class="expand-btn" id="toggle-ananya-quote" data-expanded="false">Read excerpt</button>
+            <p class="footnote">Excluding Ananya's 797-word ChatGPT food-brand assignment prompt.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 07 · 222-DAY HEATMAP -->
+    <section class="chapter" id="streak">
+      <p class="chapter-label">06 · Every Single Day</p>
+      <h2>222 days, <em>unbroken.</em></h2>
+      <p class="lead">
+        Not one blank square from May 10 through December 17. Tap any day below to inspect your exact count.
+      </p>
+
+      <div class="heatmap-card">
+        <div class="heatmap-inspector" id="heatmap-inspector">
+          <strong id="hm-date">Oct 10, 2026</strong>
+          <span id="hm-detail">2,051 msgs · Ananya 1,157 · Kiro 894</span>
+        </div>
+        <div class="heatmap-scroll">
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+        </div>
+        <div class="heatmap-legend">
+          <span>May 10</span>
+          <div class="legend-swatches">
+            <span>Less</span>
+            <span class="hm-l0"></span>
+            <span class="hm-l1"></span>
+            <span class="hm-l2"></span>
+            <span class="hm-l3"></span>
+            <span class="hm-l4"></span>
+            <span>More</span>
+          </div>
+          <span>Dec 17</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 · CUTE EXTRAS -->
+    <section class="chapter" id="extras">
+      <p class="chapter-label">07 · Cute Extras</p>
+      <h2>Little <em>habits.</em></h2>
+
+      <div class="two-col" style="margin-top: 0; margin-bottom: 14px;">
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">Double-Text Record</div>
+          <div class="stat-tile-big" style="color: var(--kiro);">64 in a row</div>
+          <div class="stat-tile-sub">Kiro (Oct 17, 12:04 AM) · Ananya's record: 48</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-eyebrow">GM &amp; GN Crown</div>
+          <div class="stat-tile-big" style="color: var(--ananya);">Ananya</div>
+          <div class="stat-tile-sub">55 Good Mornings · 18 Good Nights</div>
+        </div>
+      </div>
+
+      <div class="compare-row">
+        <div class="stat-tile-eyebrow">Pet Name Leaderboard</div>
+        <div class="chip-grid" id="pet-names-grid"></div>
+      </div>
+    </section>
+
+    <!-- 09 · FINALE -->
+    <section class="chapter" id="finale">
+      <div class="finale-card">
+        <p class="chapter-label" style="color: rgba(252,248,245,0.55);">KiroAnanya Wrapped · 2026</p>
+        <h2>Here's to the next <em>100k.</em></h2>
+        <p>222 consecutive days, 4,000 stickers, 376 ILYs, and zero quiet days.</p>
+        <div class="finale-grid">
+          <div class="finale-pill">
+            <div class="finale-pill-k">Funniest</div>
+            <div class="finale-pill-v">Kiro (1,313)</div>
+          </div>
+          <div class="finale-pill">
+            <div class="finale-pill-k">Sticker Queen</div>
+            <div class="finale-pill-v">Ananya (4,000)</div>
+          </div>
+          <div class="finale-pill">
+            <div class="finale-pill-k">Gym Crown</div>
+            <div class="finale-pill-v">Kiro (689)</div>
+          </div>
+          <div class="finale-pill">
+            <div class="finale-pill-k">Peak Day</div>
+            <div class="finale-pill-v">Oct 10 (2,051)</div>
+          </div>
+        </div>
+        <button class="celebrate-btn" id="celebrate-btn">Celebrate 222 Days</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>Made for Kiro &amp; Ananya · 2026</footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
