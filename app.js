@@ -181,6 +181,41 @@
   viewport.addEventListener("touchend", finishTouch, { passive: true });
   viewport.addEventListener("touchcancel", finishTouch, { passive: true });
 
+  // Also support desktop mouse drag swiping
+  let mouseDown = false;
+  viewport.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || e.target.closest("[data-no-swipe], button, input, a")) return;
+    mouseDown = true;
+    swipeIgnored = false;
+    swipeAxis = null;
+    touchDeltaX = 0;
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+    touchStartTime = performance.now();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!mouseDown) return;
+    const dx = e.clientX - touchStartX;
+    const dy = e.clientY - touchStartY;
+    if (!swipeAxis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
+    }
+    if (swipeAxis === "x") {
+      touchDeltaX = dx;
+      const atEdge = (currentSlide === 0 && dx > 0) || (currentSlide === totalSlides - 1 && dx < 0);
+      const effDx = atEdge ? dx * 0.28 : dx;
+      const width = viewport.clientWidth || 390;
+      track.classList.add("dragging");
+      track.style.transform = `translate3d(${-currentSlide * 100 + (effDx / width) * 100}%, 0, 0)`;
+    }
+  });
+  window.addEventListener("mouseup", () => {
+    if (!mouseDown) return;
+    mouseDown = false;
+    finishTouch();
+  });
+
   updateDeckUI();
   swipeCue.textContent = "Swipe left or tap Next";
 
@@ -500,7 +535,7 @@
     quizCard.innerHTML = `
       <div class="quiz-meta">
         <span>Quote ${qIdx + 1} of ${ROUND_SIZE}</span>
-        <span>Score: ${score} / ${qIdx}</span>
+        <span id="quiz-live-score">Score: ${score} / ${qIdx}</span>
       </div>
       <div class="quiz-quote-box">
         <p class="quiz-quote-text">“${item.quote}”</p>
@@ -522,6 +557,7 @@
         const guess = btn.dataset.guess;
         const right = guess === item.sender;
         if (right) score++;
+        document.getElementById("quiz-live-score").textContent = `Score: ${score} / ${qIdx + 1}`;
 
         quizCard.querySelectorAll(".quiz-choice-btn").forEach((b) => {
           if (b.dataset.guess === item.sender) b.classList.add("correct");
