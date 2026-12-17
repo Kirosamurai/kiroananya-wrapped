@@ -818,7 +818,7 @@ h2 {
   gap: 4px;
 }
 
-.legend-swatches span {
+.legend-swatches span[class^="hm-"] {
   width: 10px;
   height: 10px;
   border-radius: 2px;
