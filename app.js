@@ -2,47 +2,204 @@
   const D = window.WRAPPED_DATA;
   if (!D) return;
 
-  // 1. Scroll progress bar
-  const progressFill = document.getElementById("progress-fill");
-  const updateProgress = () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
-    progressFill.style.width = `${pct}%`;
-  };
-  window.addEventListener("scroll", updateProgress, { passive: true });
-  updateProgress();
+  // =========================================================================
+  // 1. SWIPEABLE DECK ENGINE
+  // =========================================================================
+  const track = document.getElementById("slides-track");
+  const viewport = document.getElementById("slides-viewport");
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const totalSlides = slides.length;
+  const barsWrap = document.getElementById("story-bars");
+  const counterEl = document.getElementById("slide-counter");
+  const prevBtn = document.getElementById("prev-slide-btn");
+  const nextBtn = document.getElementById("next-slide-btn");
+  const swipeCue = document.getElementById("swipe-cue");
+  const drawer = document.getElementById("chapters-drawer");
+  const drawerList = document.getElementById("drawer-list");
 
-  // 2. Scroll reveal for chapters
-  const chapters = document.querySelectorAll(".chapter");
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) {
-          e.target.classList.add("visible");
-          io.unobserve(e.target);
-        }
-      });
-    },
-    { threshold: 0.08 }
-  );
-  chapters.forEach((c) => io.observe(c));
+  let currentSlide = 0;
 
-  // 3. Subtle number count-up on load
-  document.querySelectorAll("[data-count]").forEach((el) => {
-    const target = Number(el.dataset.count);
-    const duration = 900;
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = Math.round(target * eased).toLocaleString();
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+  // Build top story progress bars & chapters drawer
+  barsWrap.style.gridTemplateColumns = `repeat(${totalSlides}, 1fr)`;
+  slides.forEach((sl, idx) => {
+    const seg = document.createElement("button");
+    seg.type = "button";
+    seg.className = "story-seg";
+    seg.setAttribute("aria-label", `Go to slide ${idx + 1}: ${sl.dataset.title}`);
+    seg.addEventListener("click", () => goToSlide(idx));
+    barsWrap.appendChild(seg);
+
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "drawer-item";
+    item.innerHTML = `<div><span class="num">${String(idx + 1).padStart(2, "0")}</span>${sl.dataset.title}</div><span>→</span>`;
+    item.addEventListener("click", () => {
+      closeDrawer();
+      goToSlide(idx);
+    });
+    drawerList.appendChild(item);
   });
 
-  // 4. Interactive 24-Hour Distribution SVG Chart (Who Types When)
+  const segButtons = Array.from(barsWrap.children);
+  const drawerItems = Array.from(drawerList.children);
+
+  const updateDeckUI = () => {
+    track.classList.remove("dragging");
+    track.style.transform = `translate3d(${-currentSlide * 100}%, 0, 0)`;
+
+    segButtons.forEach((seg, i) => {
+      seg.classList.toggle("done", i < currentSlide);
+      seg.classList.toggle("active", i === currentSlide);
+    });
+
+    drawerItems.forEach((item, i) => {
+      item.classList.toggle("current", i === currentSlide);
+    });
+
+    counterEl.textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
+    prevBtn.disabled = currentSlide === 0;
+
+    if (currentSlide === totalSlides - 1) {
+      nextBtn.textContent = "Restart ↺";
+      swipeCue.textContent = "End of Wrapped";
+    } else {
+      nextBtn.textContent = "Next →";
+      swipeCue.textContent = slides[currentSlide].dataset.title;
+    }
+  };
+
+  const goToSlide = (idx) => {
+    const clamped = Math.max(0, Math.min(totalSlides - 1, idx));
+    currentSlide = clamped;
+    updateDeckUI();
+  };
+
+  prevBtn.addEventListener("click", () => goToSlide(currentSlide - 1));
+  nextBtn.addEventListener("click", () => {
+    if (currentSlide === totalSlides - 1) {
+      goToSlide(0);
+    } else {
+      goToSlide(currentSlide + 1);
+    }
+  });
+
+  document.getElementById("brand-home-btn").addEventListener("click", () => goToSlide(0));
+  document.getElementById("replay-wrapped-btn").addEventListener("click", () => goToSlide(0));
+
+  // Drawer open/close
+  const openDrawer = () => {
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+  };
+  const closeDrawer = () => {
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  };
+  document.getElementById("chapters-open-btn").addEventListener("click", openDrawer);
+  document.getElementById("chapters-close-btn").addEventListener("click", closeDrawer);
+
+  // Keyboard navigation
+  window.addEventListener("keydown", (e) => {
+    if (drawer.classList.contains("open")) {
+      if (e.key === "Escape") closeDrawer();
+      return;
+    }
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if (e.key === "ArrowRight") goToSlide(currentSlide + 1);
+    if (e.key === "ArrowLeft") goToSlide(currentSlide - 1);
+  });
+
+  // Touch swipe physics (respects [data-no-swipe] & vertical scrolling inside slides)
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchDeltaX = 0;
+  let touchStartTime = 0;
+  let swipeAxis = null; // 'x' | 'y' | null
+  let swipeIgnored = false;
+
+  viewport.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 1) return;
+      if (e.target.closest("[data-no-swipe]")) {
+        swipeIgnored = true;
+        return;
+      }
+      swipeIgnored = false;
+      swipeAxis = null;
+      touchDeltaX = 0;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchStartTime = performance.now();
+    },
+    { passive: true }
+  );
+
+  viewport.addEventListener(
+    "touchmove",
+    (e) => {
+      if (swipeIgnored || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+
+      if (!swipeAxis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
+      }
+
+      if (swipeAxis === "x") {
+        if (e.cancelable) e.preventDefault();
+        touchDeltaX = dx;
+        const atEdge = (currentSlide === 0 && dx > 0) || (currentSlide === totalSlides - 1 && dx < 0);
+        const effDx = atEdge ? dx * 0.28 : dx;
+        const width = viewport.clientWidth || 390;
+        const pctOffset = -currentSlide * 100 + (effDx / width) * 100;
+        track.classList.add("dragging");
+        track.style.transform = `translate3d(${pctOffset}%, 0, 0)`;
+      }
+    },
+    { passive: false }
+  );
+
+  const finishTouch = () => {
+    if (swipeIgnored || swipeAxis !== "x") return;
+    const elapsed = Math.max(1, performance.now() - touchStartTime);
+    const velocity = Math.abs(touchDeltaX) / elapsed;
+    const shouldAdvance = Math.abs(touchDeltaX) > 46 || (Math.abs(touchDeltaX) > 20 && velocity > 0.35);
+
+    if (shouldAdvance && touchDeltaX < 0 && currentSlide < totalSlides - 1) {
+      goToSlide(currentSlide + 1);
+    } else if (shouldAdvance && touchDeltaX > 0 && currentSlide > 0) {
+      goToSlide(currentSlide - 1);
+    } else {
+      updateDeckUI();
+    }
+    swipeAxis = null;
+    touchDeltaX = 0;
+  };
+
+  viewport.addEventListener("touchend", finishTouch, { passive: true });
+  viewport.addEventListener("touchcancel", finishTouch, { passive: true });
+
+  updateDeckUI();
+  swipeCue.textContent = "Swipe left or tap Next";
+
+  // =========================================================================
+  // 2. HERO COUNT-UP
+  // =========================================================================
+  const heroCountEl = document.getElementById("hero-count");
+  const startAnim = performance.now();
+  const animateHero = (now) => {
+    const t = Math.min(1, (now - startAnim) / 850);
+    const eased = 1 - Math.pow(1 - t, 3);
+    heroCountEl.textContent = Math.round(D.totalMsgs * eased).toLocaleString();
+    if (t < 1) requestAnimationFrame(animateHero);
+  };
+  requestAnimationFrame(animateHero);
+
+  // =========================================================================
+  // 3. SLIDE 02: 24-HOUR DISTRIBUTION SVG CHART
+  // =========================================================================
   const formatHour = (h) => {
     if (h === 0) return "12:00 AM";
     if (h < 12) return `${h}:00 AM`;
@@ -56,9 +213,9 @@
   let activeHour = 21;
 
   const renderHourlyChart = () => {
-    const W = 520;
-    const H = 210;
-    const pad = { top: 14, right: 12, bottom: 28, left: 36 };
+    const W = 480;
+    const H = 185;
+    const pad = { top: 12, right: 10, bottom: 24, left: 34 };
     const innerW = W - pad.left - pad.right;
     const innerH = H - pad.top - pad.bottom;
 
@@ -83,58 +240,48 @@
     };
 
     const areaPath = (arr) => {
-      const line = smoothPath(arr);
       const base = (pad.top + innerH).toFixed(1);
-      return `${line} L ${xFor(23).toFixed(1)} ${base} L ${xFor(0).toFixed(1)} ${base} Z`;
+      return `${smoothPath(arr)} L ${xFor(23).toFixed(1)} ${base} L ${xFor(0).toFixed(1)} ${base} Z`;
     };
 
     const yTicks = [0, yMax / 2, yMax];
     const xTicks = [0, 6, 12, 18, 23];
     const xLabels = { 0: "12a", 6: "6a", 12: "12p", 18: "6p", 23: "11p" };
-
     const showAnanya = activeSeries === "both" || activeSeries === "Ananya";
     const showKiro = activeSeries === "both" || activeSeries === "Kiro";
-
     const selX = xFor(activeHour);
 
     chartEl.innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" id="hourly-svg" role="img" aria-label="Hourly message distribution">
         <defs>
           <linearGradient id="gradAnanya" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#d64572" stop-opacity="0.26" />
+            <stop offset="0%" stop-color="#d64572" stop-opacity="0.25" />
             <stop offset="100%" stop-color="#d64572" stop-opacity="0.01" />
           </linearGradient>
           <linearGradient id="gradKiro" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2c527a" stop-opacity="0.24" />
+            <stop offset="0%" stop-color="#2c527a" stop-opacity="0.23" />
             <stop offset="100%" stop-color="#2c527a" stop-opacity="0.01" />
           </linearGradient>
         </defs>
-
         ${yTicks
           .map((t) => {
             const y = yFor(t).toFixed(1);
             return `
               <line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="rgba(30,22,21,0.08)" stroke-dasharray="3 3" />
-              <text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#998580">${t === 0 ? "0" : t / 1000 + "k"}</text>
+              <text x="${pad.left - 7}" y="${Number(y) + 3.5}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#96817b">${t === 0 ? "0" : t / 1000 + "k"}</text>
             `;
           })
           .join("")}
-
         ${xTicks
-          .map((h) => {
-            const x = xFor(h).toFixed(1);
-            return `<text x="${x}" y="${H - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#998580">${xLabels[h]}</text>`;
-          })
+          .map((h) => `<text x="${xFor(h).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#96817b">${xLabels[h]}</text>`)
           .join("")}
-
         ${showAnanya ? `<path d="${areaPath(ananya)}" fill="url(#gradAnanya)" />` : ""}
         ${showKiro ? `<path d="${areaPath(kiro)}" fill="url(#gradKiro)" />` : ""}
-        ${showAnanya ? `<path d="${smoothPath(ananya)}" fill="none" stroke="#d64572" stroke-width="2.5" stroke-linecap="round" />` : ""}
-        ${showKiro ? `<path d="${smoothPath(kiro)}" fill="none" stroke="#2c527a" stroke-width="2.5" stroke-linecap="round" />` : ""}
-
-        <line x1="${selX}" y1="${pad.top}" x2="${selX}" y2="${pad.top + innerH}" stroke="rgba(30,22,21,0.28)" stroke-width="1.2" stroke-dasharray="3 3" />
-        ${showAnanya ? `<circle cx="${selX}" cy="${yFor(ananya[activeHour])}" r="5" fill="#d64572" stroke="#fff" stroke-width="2" />` : ""}
-        ${showKiro ? `<circle cx="${selX}" cy="${yFor(kiro[activeHour])}" r="5" fill="#2c527a" stroke="#fff" stroke-width="2" />` : ""}
+        ${showAnanya ? `<path d="${smoothPath(ananya)}" fill="none" stroke="#d64572" stroke-width="2.4" stroke-linecap="round" />` : ""}
+        ${showKiro ? `<path d="${smoothPath(kiro)}" fill="none" stroke="#2c527a" stroke-width="2.4" stroke-linecap="round" />` : ""}
+        <line x1="${selX}" y1="${pad.top}" x2="${selX}" y2="${pad.top + innerH}" stroke="rgba(30,22,21,0.28)" stroke-width="1.1" stroke-dasharray="3 3" />
+        ${showAnanya ? `<circle cx="${selX}" cy="${yFor(ananya[activeHour])}" r="4.5" fill="#d64572" stroke="#fff" stroke-width="1.8" />` : ""}
+        ${showKiro ? `<circle cx="${selX}" cy="${yFor(kiro[activeHour])}" r="4.5" fill="#2c527a" stroke="#fff" stroke-width="1.8" />` : ""}
       </svg>
     `;
 
@@ -147,7 +294,7 @@
     `;
 
     const svg = document.getElementById("hourly-svg");
-    const pickHourFromClientX = (clientX) => {
+    const pickHour = (clientX) => {
       const rect = svg.getBoundingClientRect();
       const relX = ((clientX - rect.left) / rect.width) * W;
       const frac = Math.min(1, Math.max(0, (relX - pad.left) / innerW));
@@ -157,11 +304,17 @@
         renderHourlyChart();
       }
     };
-
-    svg.addEventListener("pointerdown", (e) => pickHourFromClientX(e.clientX));
+    svg.addEventListener("pointerdown", (e) => pickHour(e.clientX));
     svg.addEventListener("pointermove", (e) => {
-      if (e.buttons > 0 || e.pointerType === "mouse") pickHourFromClientX(e.clientX);
+      if (e.buttons > 0 || e.pointerType === "mouse") pickHour(e.clientX);
     });
+    svg.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches[0]) pickHour(e.touches[0].clientX);
+      },
+      { passive: true }
+    );
   };
 
   document.querySelectorAll(".seg-btn").forEach((btn) => {
@@ -174,155 +327,306 @@
   });
   renderHourlyChart();
 
-  // 5. Laugh signature chips
-  const renderChips = (elId, obj) => {
-    const el = document.getElementById(elId);
-    el.innerHTML = Object.entries(obj)
-      .slice(0, 5)
-      .map(([k, v]) => `<span class="chip">${k} <strong>${v.toLocaleString()}</strong></span>`)
-      .join("");
-  };
-  renderChips("ananya-laugh-chips", D.laughs.breakdown.Ananya);
-  renderChips("kiro-laugh-chips", D.laughs.breakdown.Kiro);
+  // =========================================================================
+  // 4. LAUGH CHIPS, LOVE METER, PET NAMES, MEDIA, GYM, HEATMAP
+  // =========================================================================
+  const combinedLaughs = {};
+  ["Ananya", "Kiro"].forEach((p) => {
+    Object.entries(D.laughs.breakdown[p]).forEach(([k, v]) => {
+      combinedLaughs[k] = (combinedLaughs[k] || 0) + v;
+    });
+  });
+  document.getElementById("combined-laugh-chips").innerHTML = Object.entries(combinedLaughs)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([k, v]) => `<span class="chip">${k} <strong>${v.toLocaleString()}</strong></span>`)
+    .join("");
 
-  // 6. Media comparison rows (Voice Notes, Photos, Videos, GIFs)
+  // Love & Compliment Meter chips + sweetest notes cycler
+  document.getElementById("love-emoji-chips").innerHTML = D.loveMeter.emojis
+    .map(
+      (e) =>
+        `<span class="chip">${e.emoji} <strong>${e.total.toLocaleString()}</strong> <span style="font-size:0.68rem;color:#96817b;">(A ${e.Ananya}·K ${e.Kiro})</span></span>`
+    )
+    .join("");
+
+  let sweetPage = 0;
+  const sweetBtn = document.getElementById("next-sweet-btn");
+  const sweetThread = document.getElementById("sweetest-thread");
+  const renderSweetNotes = () => {
+    const pair = D.loveMeter.sweetest.slice(sweetPage * 2, sweetPage * 2 + 2);
+    sweetThread.innerHTML = pair
+      .map(
+        (m) => `
+        <div class="bubble-row ${m.sender.toLowerCase()}">
+          <span class="bubble-meta">${m.sender} · ${m.date}</span>
+          <div class="bubble">${m.text}</div>
+        </div>
+      `
+      )
+      .join("");
+    sweetBtn.textContent = `More notes (${sweetPage + 1}/3) ↻`;
+  };
+  sweetBtn.addEventListener("click", () => {
+    sweetPage = (sweetPage + 1) % 3;
+    renderSweetNotes();
+  });
+  renderSweetNotes();
+
+  // Pet Names (with booboo highlighted!)
+  document.getElementById("pet-names-grid").innerHTML = D.petNames
+    .map(
+      (p) =>
+        `<span class="chip ${p.name === "booboo" ? "highlight" : ""}">${p.name} <strong>${p.total}</strong> <span style="font-size:0.68rem;color:#96817b;">(A ${p.Ananya}·K ${p.Kiro})</span></span>`
+    )
+    .join("");
+
+  // Media compare rows
   const mediaRows = [
     { label: "Voice Notes", key: "voiceNotes" },
     { label: "Photos", key: "images" },
-    { label: "Videos", key: "videos" },
-    { label: "GIFs", key: "gifs" }
+    { label: "Videos", key: "videos" }
   ];
-  const mediaListEl = document.getElementById("media-compare-list");
-  mediaListEl.innerHTML = mediaRows
+  document.getElementById("media-compare-list").innerHTML = mediaRows
     .map(({ label, key }) => {
       const a = D.media[key].Ananya;
       const k = D.media[key].Kiro;
       const tot = a + k || 1;
-      const aPct = ((a / tot) * 100).toFixed(1);
-      const kPct = ((k / tot) * 100).toFixed(1);
       return `
-        <div class="compare-row">
+        <div class="compare-row" style="background: var(--bg);">
           <div class="compare-row-top">
             <span class="compare-row-title">${label}</span>
-            <span class="compare-row-counts">Ananya ${a.toLocaleString()} · Kiro ${k.toLocaleString()}</span>
+            <span class="compare-row-counts">A ${a.toLocaleString()} · K ${k.toLocaleString()}</span>
           </div>
           <div class="bar-track thin">
-            <div class="bar-seg ananya" style="width: ${aPct}%"></div>
-            <div class="bar-seg kiro" style="width: ${kPct}%"></div>
+            <div class="bar-seg ananya" style="width: ${((a / tot) * 100).toFixed(1)}%"></div>
+            <div class="bar-seg kiro" style="width: ${((k / tot) * 100).toFixed(1)}%"></div>
           </div>
         </div>
       `;
     })
     .join("");
 
-  // 7. Gym keywords
+  // Gym keywords
   const gymCombined = {};
   ["Kiro", "Ananya"].forEach((p) => {
     Object.entries(D.gym.topKeywords[p]).forEach(([w, c]) => {
       gymCombined[w] = (gymCombined[w] || 0) + c;
     });
   });
-  const gymKwEl = document.getElementById("gym-keywords");
-  gymKwEl.innerHTML = Object.entries(gymCombined)
+  document.getElementById("gym-keywords").innerHTML = Object.entries(gymCombined)
     .sort((a, b) => b[1] - a[1])
     .map(([w, c]) => `<span class="chip">${w} <strong>${c}</strong></span>`)
     .join("");
 
-  // 8. Busiest day mini bars & Top 5 days
-  const bBars = document.getElementById("busiest-day-bars");
+  // Busiest day spark bars & 222-day Heatmap
   const bMax = Math.max(...D.busiestDay.hourly);
-  bBars.innerHTML = D.busiestDay.hourly
-    .map((v, i) => {
-      const hPct = bMax ? Math.max(3, Math.round((v / bMax) * 100)) : 3;
-      const isPeak = v === bMax;
-      return `<div class="mini-bar ${isPeak ? "peak" : ""}" style="height: ${hPct}%" title="${formatHour(i)}: ${v} msgs"></div>`;
+  document.getElementById("busiest-day-bars").innerHTML = D.busiestDay.hourly
+    .map((v) => {
+      const hPct = bMax ? Math.max(4, Math.round((v / bMax) * 100)) : 4;
+      return `<div class="mini-bar ${v === bMax ? "peak" : ""}" style="height:${hPct}%"></div>`;
     })
     .join("");
 
-  const top5El = document.getElementById("top-5-days");
-  top5El.innerHTML = D.top5Days
-    .map(
-      (d, idx) => `
-      <div class="top-day-item">
-        <span>#${idx + 1} · ${d.date}, 2026</span>
-        <strong>${d.total.toLocaleString()} msgs</strong>
-      </div>
-    `
-    )
-    .join("");
-
-  // 9. Longest message expandable quotes
-  const setupQuote = (quoteId, btnId, fullText) => {
-    const qEl = document.getElementById(quoteId);
-    const bEl = document.getElementById(btnId);
-    const shortText = fullText.slice(0, 130) + "…";
-    qEl.textContent = `"${shortText}"`;
-    bEl.addEventListener("click", () => {
-      const expanded = bEl.dataset.expanded === "true";
-      qEl.textContent = expanded ? `"${shortText}"` : `"${fullText}"`;
-      bEl.textContent = expanded ? "Read excerpt" : "Collapse";
-      bEl.dataset.expanded = String(!expanded);
-    });
-  };
-  setupQuote("longest-kiro-quote", "toggle-kiro-quote", D.longest.Kiro.preview);
-  setupQuote("longest-ananya-quote", "toggle-ananya-quote", D.longest.Ananya.preview);
-
-  // 10. 222-Day Interactive Heatmap
   const hmGrid = document.getElementById("heatmap-grid");
   const hmDate = document.getElementById("hm-date");
   const hmDetail = document.getElementById("hm-detail");
-
-  const levelFor = (t) => {
-    if (t < 200) return "hm-l0";
-    if (t < 400) return "hm-l1";
-    if (t < 650) return "hm-l2";
-    if (t < 950) return "hm-l3";
-    return "hm-l4";
-  };
-
   const fmtIso = (iso) => {
     const [y, m, d] = iso.split("-").map(Number);
-    const dt = new Date(y, m - 1, d);
-    return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
+  const levelFor = (t) => (t < 200 ? "hm-l0" : t < 400 ? "hm-l1" : t < 650 ? "hm-l2" : t < 950 ? "hm-l3" : "hm-l4");
 
-  let selectedBtn = null;
+  let selectedHm = null;
+  const dailyMap = {};
   D.daily.forEach((day) => {
+    dailyMap[day.d] = day;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `hm-cell ${levelFor(day.t)}`;
     btn.setAttribute("aria-label", `${fmtIso(day.d)}: ${day.t} messages`);
     if (day.d === D.busiestDay.iso) {
       btn.classList.add("selected");
-      selectedBtn = btn;
+      selectedHm = btn;
     }
-    const select = () => {
-      if (selectedBtn) selectedBtn.classList.remove("selected");
+    btn.addEventListener("click", () => {
+      if (selectedHm) selectedHm.classList.remove("selected");
       btn.classList.add("selected");
-      selectedBtn = btn;
+      selectedHm = btn;
       hmDate.textContent = fmtIso(day.d);
-      hmDetail.textContent = `${day.t.toLocaleString()} msgs · Ananya ${day.a} · Kiro ${day.k}`;
-    };
-    btn.addEventListener("click", select);
-    btn.addEventListener("mouseenter", select);
+      hmDetail.textContent = `${day.t.toLocaleString()} msgs · A ${day.a} · K ${day.k}`;
+    });
     hmGrid.appendChild(btn);
   });
 
-  // 11. Pet Name Leaderboard
-  const petEl = document.getElementById("pet-names-grid");
-  const petEntries = Object.entries(D.petNames)
-    .map(([name, counts]) => ({ name, total: counts.Kiro + counts.Ananya, ...counts }))
-    .filter((x) => x.total > 0)
-    .sort((a, b) => b.total - a.total);
+  // =========================================================================
+  // 5. SLIDE 11: "WHO SAID IT?" MINI-GAME
+  // =========================================================================
+  const ROUND_SIZE = 8;
+  const quizCard = document.getElementById("quiz-card");
+  let poolIndex = 0;
+  let shuffledPool = [...D.quizQuotes];
 
-  petEl.innerHTML = petEntries
-    .map(
-      (p) =>
-        `<span class="chip">${p.name} <strong>${p.total}</strong> <span style="font-size:0.7rem;color:#998580;">(A ${p.Ananya} · K ${p.Kiro})</span></span>`
-    )
-    .join("");
+  const shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+  shuffle(shuffledPool);
 
-  // 12. Confetti celebration
+  let roundQuotes = [];
+  let qIdx = 0;
+  let score = 0;
+  let answered = false;
+
+  const dealRound = () => {
+    if (poolIndex + ROUND_SIZE > shuffledPool.length) {
+      shuffle(shuffledPool);
+      poolIndex = 0;
+    }
+    roundQuotes = shuffledPool.slice(poolIndex, poolIndex + ROUND_SIZE);
+    poolIndex += ROUND_SIZE;
+    qIdx = 0;
+    score = 0;
+    answered = false;
+    renderQuizQuestion();
+  };
+
+  const renderQuizQuestion = () => {
+    const item = roundQuotes[qIdx];
+    answered = false;
+    quizCard.innerHTML = `
+      <div class="quiz-meta">
+        <span>Quote ${qIdx + 1} of ${ROUND_SIZE}</span>
+        <span>Score: ${score} / ${qIdx}</span>
+      </div>
+      <div class="quiz-quote-box">
+        <p class="quiz-quote-text">“${item.quote}”</p>
+      </div>
+      <div class="quiz-choices">
+        <button type="button" class="quiz-choice-btn ananya" data-guess="Ananya">Ananya</button>
+        <button type="button" class="quiz-choice-btn kiro" data-guess="Kiro">Kiro</button>
+      </div>
+      <div class="quiz-feedback" id="quiz-feedback" hidden>
+        <div id="quiz-feedback-text"></div>
+        <button type="button" class="quiz-next-btn" id="quiz-next-btn">${qIdx + 1 === ROUND_SIZE ? "See Final Score →" : "Next Quote →"}</button>
+      </div>
+    `;
+
+    quizCard.querySelectorAll(".quiz-choice-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (answered) return;
+        answered = true;
+        const guess = btn.dataset.guess;
+        const right = guess === item.sender;
+        if (right) score++;
+
+        quizCard.querySelectorAll(".quiz-choice-btn").forEach((b) => {
+          if (b.dataset.guess === item.sender) b.classList.add("correct");
+          else if (b === btn && !right) b.classList.add("wrong");
+        });
+
+        const fb = document.getElementById("quiz-feedback");
+        const fbText = document.getElementById("quiz-feedback-text");
+        fbText.innerHTML = `<strong>${right ? "Nailed it!" : `Nope — it was ${item.sender}!`}</strong> Sent on ${item.date} · <em>${item.vibe}</em>`;
+        fb.hidden = false;
+      });
+    });
+
+    document.getElementById("quiz-next-btn").addEventListener("click", () => {
+      qIdx++;
+      if (qIdx < ROUND_SIZE) {
+        renderQuizQuestion();
+      } else {
+        renderQuizResult();
+      }
+    });
+  };
+
+  const renderQuizResult = () => {
+    let title = "Certified Soulmate Telepathy";
+    if (score <= 3) title = "Selective Memory Mode";
+    else if (score <= 5) title = "Pretty Cute Effort";
+    else if (score <= 7) title = "Locked In & Obsessed";
+
+    quizCard.innerHTML = `
+      <div style="text-align:center; padding: 10px 4px;">
+        <p class="eyebrow">Final Score</p>
+        <div class="winner-big ananya" style="font-size: 3rem; margin: 6px 0;">${score} / ${ROUND_SIZE}</div>
+        <p style="font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 8px;">${title}</p>
+        <p class="stat-sub" style="margin-bottom: 16px;">Want another 8 real quotes from the vault?</p>
+        <button type="button" class="primary-action-btn rose" id="quiz-replay-btn">Play New Round ↻</button>
+      </div>
+    `;
+    document.getElementById("quiz-replay-btn").addEventListener("click", dealRound);
+  };
+
+  dealRound();
+
+  // =========================================================================
+  // 6. SLIDE 12: TIME-TRAVEL / MEMORY LANE (FIGHT-FREE)
+  // =========================================================================
+  const dateInput = document.getElementById("memory-date-input");
+  const memTitle = document.getElementById("memory-day-title");
+  const memCount = document.getElementById("memory-day-count");
+  const memThread = document.getElementById("memory-thread");
+  const allMemoryDates = Object.keys(D.memories).sort();
+  let lastHighlightIdx = -1;
+
+  const escapeHtml = (s) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const showMemoryForDate = (iso) => {
+    const targetIso = D.memories[iso] ? iso : allMemoryDates[0];
+    dateInput.value = targetIso;
+    memTitle.textContent = fmtIso(targetIso);
+    const dStat = dailyMap[targetIso];
+    memCount.textContent = dStat ? `${dStat.t.toLocaleString()} msgs that day` : "";
+
+    const msgs = D.memories[targetIso] || [];
+    memThread.innerHTML = msgs
+      .map(
+        (m) => `
+        <div class="bubble-row ${m.s.toLowerCase()}">
+          <span class="bubble-meta">${m.s} · ${m.t}</span>
+          <div class="bubble">${escapeHtml(m.m)}</div>
+        </div>
+      `
+      )
+      .join("");
+  };
+
+  dateInput.addEventListener("change", () => {
+    if (dateInput.value) showMemoryForDate(dateInput.value);
+  });
+
+  document.getElementById("prev-day-btn").addEventListener("click", () => {
+    const idx = allMemoryDates.indexOf(dateInput.value);
+    const prevIdx = idx > 0 ? idx - 1 : allMemoryDates.length - 1;
+    showMemoryForDate(allMemoryDates[prevIdx]);
+  });
+
+  document.getElementById("next-day-btn").addEventListener("click", () => {
+    const idx = allMemoryDates.indexOf(dateInput.value);
+    const nextIdx = idx >= 0 && idx < allMemoryDates.length - 1 ? idx + 1 : 0;
+    showMemoryForDate(allMemoryDates[nextIdx]);
+  });
+
+  document.getElementById("random-memory-btn").addEventListener("click", () => {
+    const pool = D.highlightDates && D.highlightDates.length ? D.highlightDates : allMemoryDates;
+    let pickIdx = Math.floor(Math.random() * pool.length);
+    if (pickIdx === lastHighlightIdx) pickIdx = (pickIdx + 1) % pool.length;
+    lastHighlightIdx = pickIdx;
+    showMemoryForDate(pool[pickIdx]);
+  });
+
+  showMemoryForDate("2026-06-05");
+
+  // =========================================================================
+  // 7. CONFETTI CELEBRATION
+  // =========================================================================
   const canvas = document.getElementById("confetti-canvas");
   const ctx = canvas.getContext("2d");
   let particles = [];
@@ -335,7 +639,7 @@
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
 
-  const launchConfetti = () => {
+  document.getElementById("celebrate-btn").addEventListener("click", () => {
     const colors = ["#d64572", "#2c527a", "#e88fab", "#f2b880", "#ffffff"];
     for (let i = 0; i < 95; i++) {
       particles.push({
@@ -358,7 +662,7 @@
           p.y += p.vy;
           p.vy += 0.32;
           p.rot += p.vrot;
-          p.life -= 0.011;
+          p.life -= 0.012;
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life);
           ctx.translate(p.x, p.y);
@@ -368,16 +672,13 @@
           ctx.restore();
         });
         particles = particles.filter((p) => p.life > 0);
-        if (particles.length > 0) {
-          animId = requestAnimationFrame(loop);
-        } else {
+        if (particles.length > 0) animId = requestAnimationFrame(loop);
+        else {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           animId = null;
         }
       };
       animId = requestAnimationFrame(loop);
     }
-  };
-
-  document.getElementById("celebrate-btn").addEventListener("click", launchConfetti);
+  });
 })();
